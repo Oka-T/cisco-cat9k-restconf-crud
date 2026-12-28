@@ -1,0 +1,281 @@
+ter len 0
+Powerfull_SW#sh run
+Building configuration...
+
+Current configuration : 11692 bytes
+!
+! Last configuration change at 04:46:31 UTC Mon Dec 28 2026 by okamotom
+!
+version 17.15
+service timestamps debug datetime msec
+service timestamps log datetime msec
+service password-encryption
+service internal
+!
+hostname Powerfull_SW
+!
+vrf definition Mgmt-vrf
+ !
+ address-family ipv4
+ exit-address-family
+ !
+ address-family ipv6
+ exit-address-family
+!
+no logging console
+logging monitor informational
+aaa new-model
+!
+aaa group server tacacs+ labtac
+ server name sandboxtacacs
+ ip vrf forwarding Mgmt-vrf
+ ip tacacs source-interface GigabitEthernet0/0
+!
+aaa authentication login default group labtac local
+aaa authentication login netconf-authn group labtac local
+aaa authorization exec default group labtac local if-authenticated
+aaa authorization exec netconf-authz group labtac local
+aaa authorization commands 1 default group labtac local if-authenticated
+aaa authorization commands 15 default group labtac local if-authenticated
+!
+aaa session-id common
+switch 1 provision c9kv-uadp-8p
+!
+no ip domain lookup
+ip domain name lab.devnetsandbox.local
+!
+login block-for 120 attempts 3 within 60
+login on-success log
+vtp mode off
+!
+flow record NETFLOW-RECORD
+ match ipv4 source address
+ match ipv4 destination address
+ match transport source-port
+ match transport destination-port
+ match interface input
+ collect interface output
+ collect counter bytes long
+ collect counter packets long
+ collect timestamp absolute first
+ collect timestamp absolute last
+!
+flow exporter NETFLOW-EXPORTER
+ destination 10.10.10.100
+ source Vlan100
+ transport udp 2055
+ template data timeout 60
+!
+flow monitor NETFLOW-MONITOR
+ description flow monitor
+ exporter NETFLOW-EXPORTER
+ cache timeout active 60
+ record NETFLOW-RECORD
+!
+sampler NETFLOW-SAMPLER
+ mode random 1 out-of-100
+!
+crypto pki trustpoint SLA-TrustPoint
+ enrollment pkcs12
+ revocation-check crl
+ hash sha512
+!
+crypto pki trustpoint TP-self-signed-176228621
+ enrollment selfsigned
+ subject-name cn=IOS-Self-Signed-Certificate-176228621
+ revocation-check none
+ rsakeypair TP-self-signed-176228621
+ hash sha512
+!
+! [REDACTED: crypto pki certificate chain blocks omitted for brevity]
+!
+memory free low-watermark processor 74467
+diagnostic bootup level minimal
+spanning-tree mode rapid-pvst
+spanning-tree extend system-id
+!
+enable password 7 <REDACTED>
+!
+username admin privilege 15 password 7 <REDACTED>
+!
+redundancy
+ mode sso
+crypto engine compliance shield disable
+!
+vlan 2
+ name G-Guest-Network
+vlan 3
+ name Y-Yellow-Network
+vlan 4
+ name G-Gray-Network
+vlan 5
+ name W-ASE-Network
+vlan 10
+vlan 14
+ name G-Refrigeration
+vlan 15
+ name G-Video-Conferencing
+vlan 16
+ name G-Redzone
+vlan 18
+ name V-Smartwash
+vlan 28
+ name V-Vendor-Network
+vlan 29
+ name Y-QA-Tablet
+vlan 30
+ name cctv-v2
+vlan 40
+ name CCTV
+vlan 50
+ name Interns
+vlan 100
+ name B-Private-Network
+vlan 114
+ name G-DVR-Network
+vlan 208
+vlan 210
+ name B-AvayaVoice-Network
+vlan 214
+ name G-Camera-Network
+vlan 215
+ name G-Door-Security
+vlan 271
+ name B-Tablets-Network
+vlan 293
+ name G-QA-Charm
+!
+interface Loopback0
+ description Management Loopback
+ ip address 10.255.255.1 255.255.255.255
+!
+interface Loopback1
+ description Lo1
+ ip address 10.180.0.1 255.255.255.0
+!
+interface Loopback12
+ ip address 1.2.3.4 255.255.255.255
+!
+interface Loopback15
+ ip address 5.5.5.5 255.255.255.255
+!
+interface Loopback99
+ description Oka-T, Tomo Okamo, https://www.linkedin.com/in/okamotomo/
+ ip address 9.9.9.1 255.255.255.255
+!
+interface Loopback109
+ description THIS IS A TEST LOOPBACK
+ ip address 109.109.109.109 255.255.255.255
+!
+interface Loopback168
+ description Projet Atlas - etudiant E68
+ ip address 10.100.68.1 255.255.255.255
+!
+interface Loopback172
+ description Projet Atlas - etudiant E72
+ ip address 10.100.72.1 255.255.255.255
+!
+interface Loopback555
+ description Created via RESTCONF POST
+ ip address 10.55.5.1 255.255.255.255
+!
+interface GigabitEthernet0/0
+ description test interface
+ vrf forwarding Mgmt-vrf
+ ip address 10.10.20.66 255.255.255.0
+ negotiation auto
+!
+interface GigabitEthernet1/0/1
+ switchport access vlan 40
+ switchport mode access
+!
+interface GigabitEthernet1/0/2
+ description new description
+ switchport access vlan 40
+ switchport mode access
+!
+interface GigabitEthernet1/0/3
+ description new description
+ switchport access vlan 50
+ switchport mode access
+!
+interface GigabitEthernet1/0/4
+!
+interface GigabitEthernet1/0/5
+ description hallo
+!
+interface GigabitEthernet1/0/6
+!
+interface GigabitEthernet1/0/7
+!
+interface GigabitEthernet1/0/8
+!
+interface Vlan1
+ no ip address
+!
+interface Vlan10
+ description Created via PYTHON REQUESTS
+ ip address 192.168.10.1 255.255.255.0
+!
+interface Vlan20
+ ip address 192.168.20.1 255.255.255.0
+!
+interface Vlan100
+ description UPDATED VLAN
+ ip address 10.10.100.67 255.255.255.0
+!
+ip default-gateway 10.10.20.254
+ip forward-protocol nd
+ip tcp mss 1280
+ip tcp window-size 212000
+no ip http server
+ip http authentication aaa login-authentication default
+ip http secure-server
+ip route vrf Mgmt-vrf 0.0.0.0 0.0.0.0 10.10.20.254
+ip ssh bulk-mode 131072
+ip ssh time-out 60
+ip ssh server algorithm encryption aes128-ctr aes256-ctr
+!
+ip access-list standard exe
+ 10 permit 10.1.1.0 0.0.0.255
+ 20 permit 10.2.1.0 0.0.0.255
+ip access-list standard test
+ 10 permit 10.1.1.1
+!
+logging host 10.10.10.200
+logging host 10.180.0.2
+tacacs server sandboxtacacs
+ address ipv4 10.17.248.43
+ key 7 <REDACTED>
+!
+control-plane
+ service-policy input system-cpp-policy
+!
+line con 0
+ exec-timeout 0 0
+ stopbits 1
+line vty 0 4
+ exec-timeout 0 0
+ transport input ssh
+line vty 5 15
+ transport input ssh
+!
+ntp server 10.115.10.11 prefer
+ntp server 10.180.0.3
+ntp server 10.180.0.4
+ntp server 10.180.0.5
+!
+netconf ssh
+!
+gnxi
+no gnxi enable-gnoi
+gnxi read-only
+gnxi secure-allow-self-signed-trustpoint
+gnxi secure-password-auth
+gnxi secure-trustpoint TP-self-signed-176228621
+gnxi secure-server
+netconf-yang
+restconf
+yang-interfaces aaa authentication method-list netconf-authn
+yang-interfaces aaa authorization method-list netconf-authz
+end
